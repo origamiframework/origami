@@ -75,12 +75,12 @@ public class WsStompSessionHandler<T> extends StompSessionHandlerAdapter {
             if (Objects.nonNull(payload)) {
                 T result;
 
-                if (mappingClass.equals(Object.class)) {
+                if (Object.class.equals(mappingClass) || String.class.equals(mappingClass)) {
                     result = (T) value;
                 } else if (mappingClass.isEnum()) {
                     result = (T) getEnumFromString(value, mappingClass);
                 } else {
-                    result = (T) getObjectFromString(value, mappingClass);
+                    result = (T) getObjectFromString(value, mappingClass, true);
                 }
 
                 if (Objects.isNull(result)) {

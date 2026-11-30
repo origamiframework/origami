@@ -4,6 +4,8 @@
 
 - Обновлены ключевые зависимости, включая Jackson 3, Hibernate 7, Spring Boot 4, Testcontainers 2 и Kafka 4
 - Код адаптирован к изменениям API библиотек
+- Core: в OrigamiHelper добавлен метод getObjectFromString с возможностью фейла
+- WebSocket: изменена логика обработки маппинга, теперь при ошибке парсинга json/xml будет fail
 
 ### 1.5.5
 

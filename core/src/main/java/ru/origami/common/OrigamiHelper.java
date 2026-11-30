@@ -77,14 +77,24 @@ public class OrigamiHelper {
      * @return сериализованный из value объект
      */
     public static <T> T getObjectFromString(String value, Class<T> clazz) {
+        return getObjectFromString(value, clazz, false);
+    }
+
+    /**
+     * @param value строка, которая будет в дальнейшем преобразована в объект
+     * @param clazz тип возвращаемого объекта
+     * @param withFail зафейлить тест при ошибке парсинга
+     * @return сериализованный из value объект
+     */
+    public static <T> T getObjectFromString(String value, Class<T> clazz, boolean withFail) {
         if (Objects.isNull(value)) {
             return null;
         }
 
-        T parsedValue = getObjectFromJson(value, clazz, false);
+        T parsedValue = getObjectFromJson(value, clazz, withFail);
 
         if (Objects.isNull(parsedValue)) {
-            parsedValue = getObjectFromXml(value, clazz, false);
+            parsedValue = getObjectFromXml(value, clazz, withFail);
         }
 
         return parsedValue;
