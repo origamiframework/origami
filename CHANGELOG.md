@@ -7,6 +7,7 @@
 - Core: в OrigamiHelper добавлен метод getObjectFromString с возможностью фейла
 - WebSocket: изменена логика обработки маппинга, теперь при ошибке парсинга json/xml будет fail
 - Kafka: добавлен вывод партиции в лог при вычитке
+- Test Containers: jdk по умолчанию изменен на openjdk:26-ea-21-jdk-slim
 
 ### 1.5.5
 

@@ -77,7 +77,7 @@ public abstract class TestContainers {
     private boolean withFixedPorts = false;
     private static int lastPort = 8080;
 
-    private static final String DEFAULT_JAVA_DOCKER_IMAGE_NAME = "eclipse-temurin:17-jre";
+    private static final String DEFAULT_JAVA_DOCKER_IMAGE_NAME = "openjdk:26-ea-21-jdk-slim";
 
     private Map<GenericContainer<?>, TestEnvironment> containerEnvironments = new HashMap<>();
 
