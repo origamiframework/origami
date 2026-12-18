@@ -52,7 +52,7 @@ public class KafkaRecord<T> {
     }
 
     public String getFormattedRecord() {
-        return getLangValue("kafka.formatted.record").formatted(key, timestamp, Objects.isNull(value)
+        return getLangValue("kafka.formatted.record").formatted(key, timestamp, partition, Objects.isNull(value)
                 ? "null" : String.format("\n\t\t%s", value.toString().replaceAll("\n", "\n\t\t")));
     }
 
