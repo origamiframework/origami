@@ -11,7 +11,7 @@ import static ru.origami.testit_allure.test_it.testit.aspects.StepAspect.TEST_IT
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public class AllureAttachment {
 
-    @Attachment(value = "{0}.fail")
+    @Attachment(value = "{0}.fail", type = "text/plain")
     @Step(TEST_IT_ATTACHMENT_TECH_STEP_VALUE)
     @Description("{0} {1}")
     public static byte[] attachFailMethodToAllure(String methodName, String trace) {
