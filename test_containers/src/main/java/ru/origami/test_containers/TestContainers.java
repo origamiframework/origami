@@ -4,7 +4,6 @@ import com.github.dockerjava.api.command.InspectContainerResponse;
 import com.github.dockerjava.api.model.ExposedPort;
 import com.github.dockerjava.api.model.PortBinding;
 import com.github.dockerjava.api.model.Ports;
-import junit.framework.AssertionFailedError;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.kafka.clients.admin.NewTopic;
@@ -78,7 +77,7 @@ public abstract class TestContainers {
     private boolean withFixedPorts = false;
     private static int lastPort = 8080;
 
-    private static final String DEFAULT_JAVA_DOCKER_IMAGE_NAME = "eclipse-temurin:17-jre";
+    private static final String DEFAULT_JAVA_DOCKER_IMAGE_NAME = "openjdk:26-ea-21-jdk-slim";
 
     private Map<GenericContainer<?>, TestEnvironment> containerEnvironments = new HashMap<>();
 
@@ -136,7 +135,7 @@ public abstract class TestContainers {
         withIbmMq = true;
     }
 
-    public final void startIfNeeded() throws AssertionFailedError {
+    public final void startIfNeeded() {
         synchronized (this) {
             if (IS_STARTED.getAndSet(true)) {
                 return;

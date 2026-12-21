@@ -1,5 +1,14 @@
 # Журнал изменений (origami-framework-parent)
 
+### 1.5.6
+
+- Обновлены ключевые зависимости, включая Jackson 3, Hibernate 7, Spring Boot 4, Testcontainers 2 и Kafka 4
+- Код адаптирован к изменениям API библиотек
+- Core: в OrigamiHelper добавлен метод getObjectFromString с возможностью фейла
+- WebSocket: изменена логика обработки маппинга, теперь при ошибке парсинга json/xml будет fail
+- Kafka: добавлен вывод партиции в лог при вычитке
+- Test Containers: jdk по умолчанию изменен на openjdk:26-ea-21-jdk-slim
+
 ### 1.5.5
 
 - Core: добавлен вывод названий шагов в лог

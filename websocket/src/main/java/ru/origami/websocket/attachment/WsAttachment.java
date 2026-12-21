@@ -8,7 +8,7 @@ import static ru.origami.testit_allure.test_it.testit.aspects.StepAspect.TEST_IT
 
 public class WsAttachment {
 
-    @Attachment(value = "{0}.results")
+    @Attachment(value = "{0}.results", type = "text/plain")
     @Step(TEST_IT_ATTACHMENT_TECH_STEP_VALUE)
     @Description("{1}")
     public static String attachResultsToAllure(String topic, String message) {

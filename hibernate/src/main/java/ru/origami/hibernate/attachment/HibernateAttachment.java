@@ -27,7 +27,7 @@ public class HibernateAttachment {
         }
     }
 
-    @Attachment(value = "sql.query")
+    @Attachment(value = "sql.query", type = "text/plain")
     public static byte[] attachSqlQueryToAllureWithoutSchema(String queryString, List<QueryParameter> parameters) {
         String query = Objects.requireNonNull(getSqlQuery(queryString, parameters), getLangValue("hibernate.null.attachment"));
         attachQueryToTestIT(query);
@@ -36,7 +36,7 @@ public class HibernateAttachment {
         return query.getBytes();
     }
 
-    @Attachment(value = "sql.query. schema: {schema}")
+    @Attachment(value = "sql.query. schema: {schema}", type = "text/plain")
     public static byte[] attachSqlQueryToAllureWithSchema(String queryString, List<QueryParameter> parameters, String schema) {
         String query = Objects.requireNonNull(getSqlQuery(queryString, parameters), getLangValue("hibernate.null.attachment"));
         attachQueryToTestIT(query);
@@ -51,7 +51,7 @@ public class HibernateAttachment {
         }
     }
 
-    @Attachment(value = "sql.result", fileExtension = "xlsx")
+    @Attachment(value = "sql.result", fileExtension = "xlsx", type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     private static byte[] attachSqlResult(List<Object> resultObject) {
         byte[] result = getResult(resultObject);
 
@@ -62,7 +62,7 @@ public class HibernateAttachment {
         return result;
     }
 
-    @Attachment(value = "sql.result")
+    @Attachment(value = "sql.result", type = "text/plain")
     public static byte[] attachSqlResultToAllure(String query, int resultRows) {
         String result = getResultOfUpdate(query, resultRows);
         showResult(result);
@@ -70,7 +70,7 @@ public class HibernateAttachment {
         return result.getBytes();
     }
 
-    @Attachment(value = "{0}")
+    @Attachment(value = "{0}", type = "text/plain")
     public static String attachExceptionToAllure(String exception, String stackTrace) {
         return stackTrace;
     }

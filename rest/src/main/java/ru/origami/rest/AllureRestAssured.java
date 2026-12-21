@@ -3,8 +3,6 @@ package ru.origami.rest;
 import io.restassured.filter.FilterContext;
 import io.restassured.filter.OrderedFilter;
 import io.restassured.internal.NameAndValue;
-import io.restassured.internal.RestAssuredResponseImpl;
-import io.restassured.internal.RestAssuredResponseOptionsGroovyImpl;
 import io.restassured.internal.support.Prettifier;
 import io.restassured.response.Response;
 import io.restassured.specification.FilterableRequestSpecification;
@@ -84,8 +82,8 @@ public class AllureRestAssured implements OrderedFilter {
         return Integer.MAX_VALUE;
     }
 
-    @Step("{logStep}")
-    protected void createRequest(String logStep, final FilterableRequestSpecification requestSpec) {
+    @Step("{logStepRestAssuredRequest}")
+    protected void createRequest(String logStepRestAssuredRequest, final FilterableRequestSpecification requestSpec) {
         getLifecycle().updateStep(step -> {
             step.getParameters().remove(0);
         });
@@ -163,8 +161,8 @@ public class AllureRestAssured implements OrderedFilter {
         }
     }
 
-    @Step("{logStep}")
-    protected void createResponse(String logStep, final Response response) {
+    @Step("{logStepRestAssuredResponse}")
+    protected void createResponse(String logStepRestAssuredResponse, final Response response) {
         getLifecycle().updateStep(step -> {
             step.getParameters().remove(0);
         });
@@ -232,15 +230,7 @@ public class AllureRestAssured implements OrderedFilter {
             }
         } else {
             String attach = String.format("File attachment.\n\t   File name: %s\n\t   Content-type: %s", fileName, response.getContentType());
-            RestAssuredResponseImpl responsePrintBody = new RestAssuredResponseImpl();
-            RestAssuredResponseOptionsGroovyImpl groovyResponse = new RestAssuredResponseOptionsGroovyImpl();
-            groovyResponse.setResponseHeaders(response.getHeaders());
-            groovyResponse.setCookies(response.getDetailedCookies());
-            groovyResponse.setStatusCode(response.getStatusCode());
-            groovyResponse.setStatusLine(response.getStatusLine());
-            groovyResponse.setContent(attach);
-            responsePrintBody.setGroovyResponse(groovyResponse);
-            printResponse(responsePrintBody, attach);
+            printResponse(response, attach);
             attachDescriptionToTestIT(attach);
         }
     }
