@@ -1,16 +1,21 @@
 package ru.origami.websocket;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.converter.StringHttpMessageConverter;
 import org.springframework.messaging.converter.*;
 import org.springframework.messaging.simp.stomp.StompSession;
 import org.springframework.messaging.simp.stomp.StompSessionHandler;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.concurrent.ConcurrentTaskScheduler;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.socket.WebSocketHttpHeaders;
+import org.springframework.web.socket.client.WebSocketClient;
 import org.springframework.web.socket.client.standard.StandardWebSocketClient;
 import org.springframework.web.socket.messaging.WebSocketStompClient;
+import org.springframework.web.socket.sockjs.client.InfoReceiver;
+import org.springframework.web.socket.sockjs.client.RestClientXhrTransport;
 import org.springframework.web.socket.sockjs.client.SockJsClient;
-import org.springframework.web.socket.sockjs.client.Transport;
 import org.springframework.web.socket.sockjs.client.WebSocketTransport;
 import ru.origami.testit_allure.annotations.Step;
 import ru.origami.websocket.models.WsTopic;
@@ -21,6 +26,7 @@ import javax.net.ssl.HttpsURLConnection;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
+import java.net.URI;
 import java.security.cert.X509Certificate;
 import java.util.*;
 import java.util.concurrent.Executors;
@@ -77,10 +83,8 @@ public class WsSteps {
             props.put("org.apache.tomcat.websocket.SSL_CONTEXT", sc);
             simpleWebSocketClient.setUserProperties(props);
 
-            List<Transport> transports = new ArrayList();
-            transports.add(new WebSocketTransport(simpleWebSocketClient));
-
-            WebSocketStompClient stompClient = new WebSocketStompClient(new SockJsClient(transports));
+            SockJsClient sockJsClient = new SockJsClient(List.of(new SockJsWebSocketTransport(simpleWebSocketClient)));
+            WebSocketStompClient stompClient = new WebSocketStompClient(sockJsClient);
             stompClient.setTaskScheduler(RECEIPT_SCHEDULER);
             stompClient.setDefaultHeartbeat(new long[]{0, 0});
             stompClient.setReceiptTimeLimit(UNSUBSCRIBE_RECEIPT_TIMEOUT_MS);
@@ -309,6 +313,26 @@ public class WsSteps {
             Thread.sleep(millis);
         } catch (InterruptedException e) {
             e.printStackTrace();
+        }
+    }
+
+    // SockJsClient selects the InfoReceiver from its transports during construction.
+    private static final class SockJsWebSocketTransport extends WebSocketTransport implements InfoReceiver {
+
+        private final InfoReceiver infoReceiver;
+
+        private SockJsWebSocketTransport(WebSocketClient webSocketClient) {
+            super(webSocketClient);
+            RestClient restClient = RestClient.builder()
+                    .configureMessageConverters(converters -> converters.disableDefaults()
+                            .withStringConverter(new StringHttpMessageConverter()))
+                    .build();
+            infoReceiver = new RestClientXhrTransport(restClient);
+        }
+
+        @Override
+        public String executeInfoRequest(URI infoUrl, HttpHeaders headers) {
+            return infoReceiver.executeInfoRequest(infoUrl, headers);
         }
     }
 }
