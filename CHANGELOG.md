@@ -2,7 +2,8 @@
 
 ### 1.5.7
 
-- В Core, REST, Kafka и WebSocket явно включён `FAIL_ON_UNKNOWN_PROPERTIES` для штатных мапперов Jackson 3. При десериализации в DTO неизвестное поле вызывает ошибку.
+- В Core, REST, Kafka и WebSocket явно включён `FAIL_ON_UNKNOWN_PROPERTIES` для штатных мапперов Jackson 3. При десериализации в DTO неизвестное поле вызывает ошибку
+- WebSocket: исправлена отписка. Клиент отправляет `UNSUBSCRIBE` и ждёт подтверждения до 500 мс перед закрытием соединения
 
 ### 1.5.6
 

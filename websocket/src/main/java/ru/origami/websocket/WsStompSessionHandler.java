@@ -1,5 +1,6 @@
 package ru.origami.websocket;
 
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
@@ -14,6 +15,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import static ru.origami.common.OrigamiHelper.*;
@@ -28,6 +31,8 @@ import static ru.origami.common.environment.Language.getLangValue;
 @Getter
 public class WsStompSessionHandler<T> extends StompSessionHandlerAdapter {
 
+    static final long UNSUBSCRIBE_RECEIPT_TIMEOUT_MS = 500;
+
     private List<T> results = new ArrayList<>();
 
     private Class mappingClass;
@@ -37,10 +42,17 @@ public class WsStompSessionHandler<T> extends StompSessionHandlerAdapter {
     @Setter
     private StompSession session;
 
-    private Throwable exception;
+    @Getter(AccessLevel.NONE)
+    private StompSession.Subscription subscription;
+
+    private volatile Throwable exception;
 
     public WsStompSessionHandler(Class cl) {
         this.mappingClass = cl;
+    }
+
+    void subscribe(WsTopic wsTopic) {
+        subscription = session.subscribe(wsTopic.getTopic(), this);
     }
 
     @Override
@@ -100,17 +112,8 @@ public class WsStompSessionHandler<T> extends StompSessionHandlerAdapter {
     }
 
     public List getResultsAndDisconnect(WsTopic wsTopic) {
-        List resultsForGet;
-
-        if (!results.isEmpty() && results.get(0).getClass().equals(String.class)) {
-            resultsForGet = stringResults;
-        } else {
-            resultsForGet = results;
-        }
-
-        session.disconnect();
-
-        log.info(getLangValue("websocket.disconnect"), wsTopic.getTopic());
+        List resultsForGet = getResults();
+        disconnect(wsTopic);
 
         return resultsForGet;
     }
@@ -123,8 +126,36 @@ public class WsStompSessionHandler<T> extends StompSessionHandlerAdapter {
         }
     }
 
-    public void disconnect(WsTopic wsTopic) {
-        session.disconnect();
+    public synchronized void disconnect(WsTopic wsTopic) {
+        if (session == null || !session.isConnected()) {
+            return;
+        }
+
+        boolean interrupted = false;
+
+        try {
+            if (subscription != null) {
+                StompHeaders headers = new StompHeaders();
+                headers.setReceipt("origami-unsubscribe-" + subscription.getSubscriptionId());
+                CountDownLatch receipt = new CountDownLatch(1);
+                subscription.unsubscribe(headers).addReceiptTask(receipt::countDown);
+                // Some brokers omit receipts, including Spring's simple broker.
+                receipt.await(UNSUBSCRIBE_RECEIPT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+            }
+        } catch (InterruptedException e) {
+            interrupted = true;
+        } finally {
+            try {
+                if (session.isConnected()) {
+                    session.disconnect();
+                }
+            } finally {
+                if (interrupted) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+        }
+
         log.info(getLangValue("websocket.disconnect"), wsTopic.getTopic());
     }
 

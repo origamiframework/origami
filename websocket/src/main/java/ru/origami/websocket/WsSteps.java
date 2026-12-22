@@ -4,6 +4,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.converter.*;
 import org.springframework.messaging.simp.stomp.StompSession;
 import org.springframework.messaging.simp.stomp.StompSessionHandler;
+import org.springframework.scheduling.TaskScheduler;
+import org.springframework.scheduling.concurrent.ConcurrentTaskScheduler;
 import org.springframework.web.socket.WebSocketHttpHeaders;
 import org.springframework.web.socket.client.standard.StandardWebSocketClient;
 import org.springframework.web.socket.messaging.WebSocketStompClient;
@@ -21,10 +23,12 @@ import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
 import java.security.cert.X509Certificate;
 import java.util.*;
+import java.util.concurrent.Executors;
 
 import static org.junit.jupiter.api.Assertions.fail;
 import static ru.origami.common.environment.Language.getLangValue;
 import static ru.origami.testit_allure.allure.java_commons.Allure.getLifecycle;
+import static ru.origami.websocket.WsStompSessionHandler.UNSUBSCRIBE_RECEIPT_TIMEOUT_MS;
 import static ru.origami.websocket.attachment.WsAttachment.attachResultsToAllure;
 
 /**
@@ -38,6 +42,10 @@ public class WsSteps {
     private Map<WsTopic, WsStompSessionHandler> handlers = new HashMap<>();
 
     private static final Long DEFAULT_WAITING_TIME = 2000L;
+
+    private static final TaskScheduler RECEIPT_SCHEDULER = new ConcurrentTaskScheduler(
+            Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon()
+                    .name("origami-stomp-receipts").factory()));
 
     private StompSession connect(WsTopic wsTopic, StompSessionHandler sessionHandler, String token) {
         if (properties == null) {
@@ -73,6 +81,9 @@ public class WsSteps {
             transports.add(new WebSocketTransport(simpleWebSocketClient));
 
             WebSocketStompClient stompClient = new WebSocketStompClient(new SockJsClient(transports));
+            stompClient.setTaskScheduler(RECEIPT_SCHEDULER);
+            stompClient.setDefaultHeartbeat(new long[]{0, 0});
+            stompClient.setReceiptTimeLimit(UNSUBSCRIBE_RECEIPT_TIMEOUT_MS);
 
             List<MessageConverter> converters = new ArrayList<>();
             converters.add(new JacksonJsonMessageConverter(JsonMapper.builder()
@@ -143,11 +154,18 @@ public class WsSteps {
         sessionHandler.setSession(connect(wsTopic, sessionHandler, token));
 
         try {
-            sessionHandler.getSession().subscribe(wsTopic.getTopic(), sessionHandler);
+            sessionHandler.subscribe(wsTopic);
             log.info(getLangValue("websocket.connect.to.topic"), wsTopic.getTopic());
         } catch (Exception ex) {
-            ex.printStackTrace();
             handlers.remove(wsTopic);
+
+            try {
+                sessionHandler.disconnect(wsTopic);
+            } catch (RuntimeException closeError) {
+                ex.addSuppressed(closeError);
+            }
+
+            ex.printStackTrace();
         }
     }
 
@@ -166,13 +184,17 @@ public class WsSteps {
 
         WsStompSessionHandler handler = handlers.remove(wsTopic);
 
-        if (Objects.nonNull(handler.getException())) {
-            fail(getLangValue("websocket.read.error").formatted(wsTopic.getTopic(), handler.getException().getMessage()));
+        try {
+            if (Objects.nonNull(handler.getException())) {
+                fail(getLangValue("websocket.read.error").formatted(wsTopic.getTopic(), handler.getException().getMessage()));
+            }
+
+            attachResultsToAllure(wsTopic.getTopic(), handler.getFormattedResults());
+
+            return handler.getResults();
+        } finally {
+            handler.disconnect(wsTopic);
         }
-
-        attachResultsToAllure(wsTopic.getTopic(), handler.getFormattedResults());
-
-        return handler.getResultsAndDisconnect(wsTopic);
     }
 
     /**
@@ -231,24 +253,27 @@ public class WsSteps {
         long startTime = System.currentTimeMillis();
         List results;
 
-        do {
-            if (Objects.nonNull(handler.getException())) {
-                fail(getLangValue("websocket.read.error").formatted(wsTopic.getTopic(), handler.getException().getMessage()));
+        try {
+            do {
+                waitInMillis(1);
+
+                if (Objects.nonNull(handler.getException())) {
+                    fail(getLangValue("websocket.read.error").formatted(wsTopic.getTopic(), handler.getException().getMessage()));
+                }
+
+                results = handler.getResults();
+            } while (System.currentTimeMillis() - startTime < waitingTime && results.isEmpty());
+
+            attachResultsToAllure(wsTopic.getTopic(), handler.getFormattedResults());
+
+            if (results.isEmpty() && !withEmptyResult) {
+                fail(getLangValue("websocket.no.records.while.subscribe").formatted(wsTopic.getTopic()));
             }
 
-            waitInMillis(1);
-
-            results = handler.getResults();
-        } while (System.currentTimeMillis() - startTime < waitingTime && results.isEmpty());
-
-        attachResultsToAllure(wsTopic.getTopic(), handler.getFormattedResults());
-        handler.disconnect(wsTopic);
-
-        if (results.isEmpty() && !withEmptyResult) {
-            fail(getLangValue("websocket.no.records.while.subscribe").formatted(wsTopic.getTopic()));
+            return results;
+        } finally {
+            handler.disconnect(wsTopic);
         }
-
-        return results;
     }
 
     /**
