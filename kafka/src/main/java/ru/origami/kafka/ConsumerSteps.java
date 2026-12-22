@@ -1,6 +1,7 @@
 package ru.origami.kafka;
 
 import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.datatype.joda.JodaModule;
@@ -56,6 +57,7 @@ public class ConsumerSteps extends CommonSteps {
     private static final String FAIL_ON_UNPARSED_KAFKA_RECORDS = "fail.on.unparsed.kafka.records";
 
     private static final ObjectMapper JSON_MAPPER = JsonMapper.builder()
+            .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
             .addModule(new JodaModule())
             .build();
 

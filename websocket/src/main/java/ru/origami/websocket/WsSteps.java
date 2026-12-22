@@ -12,6 +12,8 @@ import org.springframework.web.socket.sockjs.client.Transport;
 import org.springframework.web.socket.sockjs.client.WebSocketTransport;
 import ru.origami.testit_allure.annotations.Step;
 import ru.origami.websocket.models.WsTopic;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.json.JsonMapper;
 
 import javax.net.ssl.HttpsURLConnection;
 import javax.net.ssl.SSLContext;
@@ -73,7 +75,8 @@ public class WsSteps {
             WebSocketStompClient stompClient = new WebSocketStompClient(new SockJsClient(transports));
 
             List<MessageConverter> converters = new ArrayList<>();
-            converters.add(new JacksonJsonMessageConverter());
+            converters.add(new JacksonJsonMessageConverter(JsonMapper.builder()
+                    .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)));
             converters.add(new StringMessageConverter());
             converters.add(new SimpleMessageConverter());
             stompClient.setMessageConverter(new CompositeMessageConverter(converters));

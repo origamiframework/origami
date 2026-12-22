@@ -1,5 +1,9 @@
 # Журнал изменений (origami-framework-parent)
 
+### 1.5.7
+
+- В Core, REST, Kafka и WebSocket явно включён `FAIL_ON_UNKNOWN_PROPERTIES` для штатных мапперов Jackson 3. При десериализации в DTO неизвестное поле вызывает ошибку.
+
 ### 1.5.6
 
 - Обновлены ключевые зависимости, включая Jackson 3, Hibernate 7, Spring Boot 4, Testcontainers 2 и Kafka 4

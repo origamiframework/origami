@@ -1,5 +1,6 @@
 package ru.origami.rest.models;
 
+import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.dataformat.xml.XmlMapper;
@@ -15,8 +16,12 @@ import java.util.stream.Collectors;
 public enum EContentType {
 
     TEXT("text/plain", ".txt", null, false),
-    JSON("application/json", ".json", JsonMapper.builder().build(), false),
-    XML("application/xml", ".xml", XmlMapper.builder().build(), false),
+    JSON("application/json", ".json", JsonMapper.builder()
+            .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+            .build(), false),
+    XML("application/xml", ".xml", XmlMapper.builder()
+            .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+            .build(), false),
     EXCEL("application/vnd.ms-excel", ".xls", null, true),
     OPEN_EXCEL("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ".xlsx", null, true),
     DOC("application/msword", ".doc", null, true),

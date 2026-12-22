@@ -1,5 +1,6 @@
 package ru.origami.rest.models;
 
+import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.ser.std.SimpleBeanPropertyFilter;
 import tools.jackson.databind.ser.std.SimpleFilterProvider;
@@ -42,7 +43,7 @@ public class RequestSpecBuilder {
         requestSpecBuilder = new io.restassured.builder.RequestSpecBuilder()
                 .addFilter(allureRestAssured);
 
-        requestSpecBuilder.setConfig(createJacksonConfig(null));
+        requestSpecBuilder.setConfig(withJacksonMapper(RestAssuredConfig.config(), null));
     }
 
     public RequestSpecBuilder setBody(String body) {
@@ -732,6 +733,9 @@ public class RequestSpecBuilder {
     }
 
     public RequestSpecBuilder setConfig(RestAssuredConfig config) {
+        if (config != null && !config.getObjectMapperConfig().isUserConfigured()) {
+            config = withJacksonMapper(config, null);
+        }
         requestSpecBuilder.setConfig(config);
 
         return this;
@@ -739,7 +743,7 @@ public class RequestSpecBuilder {
 
     public RequestSpecBuilder setNotNullConfig(RestAssuredConfig config) {
         if (Objects.nonNull(config)) {
-            requestSpecBuilder.setConfig(config);
+            setConfig(config);
         }
 
         return this;
@@ -916,12 +920,12 @@ public class RequestSpecBuilder {
     public RequestSpecBuilder withSkipFields(String... fieldsToSkip) {
         Set<String> skipSet = new HashSet<>(Arrays.asList(fieldsToSkip));
 
-        requestSpecBuilder.setConfig(createJacksonConfig(skipSet));
+        requestSpecBuilder.setConfig(withJacksonMapper(RestAssuredConfig.config(), skipSet));
 
         return this;
     }
 
-    private RestAssuredConfig createJacksonConfig(Set<String> skipFields) {
+    private RestAssuredConfig withJacksonMapper(RestAssuredConfig config, Set<String> skipFields) {
         SimpleFilterProvider filterProvider = new SimpleFilterProvider();
 
         if (skipFields == null) {
@@ -937,13 +941,11 @@ public class RequestSpecBuilder {
         }
 
         tools.jackson.databind.ObjectMapper mapper = JsonMapper.builder()
+                .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
                 .filterProvider(filterProvider)
                 .build();
 
-        return RestAssuredConfig.config()
-                .objectMapperConfig(
-                        new ObjectMapperConfig()
-                                .jackson3ObjectMapperFactory((type, charset) -> mapper)
-                );
+        return config.objectMapperConfig(new ObjectMapperConfig()
+                .jackson3ObjectMapperFactory((type, charset) -> mapper));
     }
 }

@@ -14,6 +14,7 @@ import org.xml.sax.InputSource;
 import ru.origami.common.models.IDateFormat;
 import ru.origami.testit_allure.annotations.Step;
 import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.datatype.joda.JodaModule;
 
@@ -277,6 +278,7 @@ public class OrigamiHelper {
 
         try {
             return JsonMapper.builder()
+                    .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
                     .addModule(new JodaModule())
                     .build()
                     .readValue(json.trim(), clazz);
